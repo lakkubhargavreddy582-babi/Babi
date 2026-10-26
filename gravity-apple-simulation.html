@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gravity Lab — Apple Drop</title>
+<style>
+:root{color-scheme:dark;--bg:#07111e;--panel:#101f30;--line:#263b50;--ink:#eef6ff;--muted:#9bb0c6;--blue:#62c8ff;--gold:#ffc36a;--green:#81e0b2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1000px 520px at 65% -10%,#1c3b55 0%,#0a1726 55%,#050b13 100%);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px clamp(16px,3vw,42px) 14px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:1px solid #23394b}
+.eyebrow{color:var(--blue);font-weight:800;font-size:11px;letter-spacing:.17em;text-transform:uppercase}h1{font-size:clamp(25px,4vw,42px);line-height:1.05;margin:7px 0 6px;letter-spacing:-.04em}header p{margin:0;color:var(--muted);max-width:700px}.chip{border:1px solid #36556d;color:#c6e9ff;border-radius:999px;padding:8px 12px;font-size:12px;white-space:nowrap}
+main{padding:20px clamp(12px,2.5vw,32px) 32px;max-width:1600px;margin:auto;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,.85fr);gap:18px}
+.panel{background:linear-gradient(155deg,rgba(19,38,56,.95),rgba(9,20,32,.97));border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 18px 55px #0003}
+.panelhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px;border-bottom:1px solid #24394c}.panelhead h2{margin:0;font-size:14px;letter-spacing:.02em}.sub{color:var(--muted);font-size:12px}
+#scene{height:min(64vh,650px);min-height:390px;display:block;width:100%;touch-action:pan-y;background:linear-gradient(#10263a,#162d40 58%,#111d2a)}
+.scene-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:10px 16px;background:#0a1724;color:var(--muted);font-size:12px}
+.controls{padding:16px;display:grid;gap:16px}.control label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;margin-bottom:8px}.control output{color:var(--blue);font-variant-numeric:tabular-nums;font-weight:750}input[type=range]{width:100%;accent-color:var(--blue)}.buttons{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}button{border:1px solid #38536a;background:#172c40;color:var(--ink);border-radius:11px;padding:11px 10px;font-weight:700;cursor:pointer}button.primary{background:linear-gradient(135deg,#7bd4ff,#3c9de0);color:#06121d;border:0}button:hover{filter:brightness(1.12)}button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:9px}.metric{padding:12px;background:#0a1724;border:1px solid #24394b;border-radius:12px}.metric .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}.metric .v{font-size:23px;font-weight:800;letter-spacing:-.03em;margin-top:4px;font-variant-numeric:tabular-nums}.metric .unit{font-size:11px;color:var(--muted);font-weight:500}
+.lesson{padding:0 16px 16px}.lesson h3{font-size:13px;margin:3px 0 8px}.lesson p{color:#c2d2e0;margin:0;font-size:13px}.equation{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#07131f;border:1px solid #263d52;border-radius:10px;padding:11px;margin:11px 0;color:#b7e6ff;font-size:13px}.timeline{height:84px;padding:9px 12px 0}.timeline canvas{width:100%;height:72px;display:block}.note{margin-top:12px;padding:11px 12px;border-left:3px solid var(--gold);background:#30271d60;border-radius:0 9px 9px 0;color:#e9d8bd;font-size:12px}
+footer{padding:0 18px 20px;color:#8098ad;font-size:11px;max-width:1600px;margin:auto}
+@media(max-width:850px){main{grid-template-columns:1fr}#scene{height:52vh;min-height:360px}.chip{display:none}}@media(max-width:420px){.metrics{grid-template-columns:1fr 1fr}.metric .v{font-size:20px}.buttons button{padding:10px 5px;font-size:12px}#scene{min-height:330px}}
+</style>
+</head>
+<body>
+<header><div><div class="eyebrow">Interactive Physics • 01</div><h1>Gravity Lab: The Apple Drop</h1><p>Watch gravity turn height into speed. Change the starting height or gravitational acceleration, then run the experiment.</p></div><div class="chip">IDEALIZED MODEL · NO AIR DRAG</div></header>
+<main>
+<section class="panel">
+ <div class="panelhead"><div><h2>3D SCENE</h2><div class="sub">Drag to orbit · Scroll/pinch to zoom</div></div><div class="chip" id="status">READY</div></div>
+ <canvas id="scene" aria-label="Interactive three-dimensional simulation of an apple falling toward the ground"></canvas>
+ <div class="scene-foot"><span>● Blue vector: acceleration due to gravity</span><span>Ground plane · Shadow · Height markers</span></div>
+ <div class="panelhead"><h2>HEIGHT vs TIME</h2><span class="sub">Current trajectory</span></div><div class="timeline"><canvas id="chart"></canvas></div>
+</section>
+<aside style="display:grid;gap:18px;align-content:start">
+<section class="panel"><div class="panelhead"><h2>EXPERIMENT CONTROLS</h2><span class="sub">Adjust live</span></div>
+<div class="controls">
+ <div class="control"><label for="height">Release height <output id="heightOut">12.0 m</output></label><input id="height" type="range" min="2" max="30" value="12" step=".5"></div>
+ <div class="control"><label for="gravity">Gravity (g) <output id="gravityOut">9.81 m/s²</output></label><input id="gravity" type="range" min="1" max="20" value="9.81" step=".01"></div>
+ <div class="control"><label for="speed">Playback speed <output id="speedOut">1.0×</output></label><input id="speed" type="range" min=".25" max="2.5" value="1" step=".25"></div>
+ <div class="buttons"><button class="primary" id="play">▶ Drop apple</button><button id="pause">Ⅱ Pause</button><button id="reset">↺ Reset</button></div>
+</div>
+<div class="controls" style="padding-top:0"><div class="metrics">
+ <div class="metric"><div class="k">Elapsed time</div><div class="v" id="time">0.00 <span class="unit">s</span></div></div>
+ <div class="metric"><div class="k">Height above ground</div><div class="v" id="heightNow">12.00 <span class="unit">m</span></div></div>
+ <div class="metric"><div class="k">Velocity</div><div class="v" id="velocity">0.00 <span class="unit">m/s</span></div></div>
+ <div class="metric"><div class="k">Acceleration</div><div class="v" id="acceleration">9.81 <span class="unit">m/s²</span></div></div>
+ <div class="metric"><div class="k">Time to ground</div><div class="v" id="impactTime">1.56 <span class="unit">s</span></div></div>
+ <div class="metric"><div class="k">Impact speed</div><div class="v" id="impactSpeed">15.34 <span class="unit">m/s</span></div></div>
+</div></div>
+<div class="lesson"><h3>What the physics says</h3><p id="explain">The apple starts from rest. Gravity accelerates it downward, so its speed increases as its height decreases.</p><div class="equation" id="equation">y = h − ½gt²<br>v = gt<br>t = √(2h/g)</div><p>Near Earth's surface, gravity gives a freely falling object about <b>9.81 m/s²</b> of downward acceleration. Mass cancels from the idealized equation.</p><div class="note">Real apples experience air resistance and can tumble. This model omits drag and treats the ground collision as the end of the fall.</div></div>
+</section>
+</aside>
+</main>
+<footer>Physics model: vertical free fall from rest, y(t) = h − ½gt² and v(t) = gt until impact. Visual dimensions are illustrative; controls affect the physics. No external libraries required.</footer>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id), scene=$('scene'),ctx=scene.getContext('2d'),chart=$('chart'),cx=chart.getContext('2d');
+let h=12,g=9.81,rate=1,t=0,running=false,done=false,last=0,drag=null,yaw=-.48,pitch=.23,zoom=1,trail=[],impact=0;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const flight=()=>Math.sqrt(2*h/g), maxV=()=>Math.sqrt(2*g*h);
+function syncInputs(){ $('heightOut').textContent=h.toFixed(1)+' m';$('gravityOut').textContent=g.toFixed(2)+' m/s²';$('speedOut').textContent=rate.toFixed(2)+'×';$('impactTime').innerHTML=flight().toFixed(2)+' <span class="unit">s</span>';$('impactSpeed').innerHTML=maxV().toFixed(2)+' <span class="unit">m/s</span>'; }
+function reset(){t=0;running=false;done=false;trail=[];impact=0;last=0;$('status').textContent='READY';$('play').textContent='▶ Drop apple';updateMetrics();draw();}
+function start(){if(done)reset();running=true;last=0;$('status').textContent='FALLING';$('play').textContent='↻ Drop again';}
+$('height').addEventListener('input',e=>{h=+e.target.value;reset();syncInputs()});
+$('gravity').addEventListener('input',e=>{g=+e.target.value;reset();syncInputs()});
+$('speed').addEventListener('input',e=>{rate=+e.target.value;syncInputs()});
+$('play').addEventListener('click',start);$('pause').addEventListener('click',()=>{running=false;$('status').textContent=done?'IMPACT':'PAUSED';});
+$('reset').addEventListener('click',reset);
+function yAt(time){return Math.max(0,h-.5*g*time*time)}
+function updateMetrics(){let y=yAt(t),v=Math.min(g*t,maxV());$('time').innerHTML=t.toFixed(2)+' <span class="unit">s</span>';$('heightNow').innerHTML=y.toFixed(2)+' <span class="unit">m</span>';$('velocity').innerHTML=v.toFixed(2)+' <span class="unit">m/s</span>';$('acceleration').innerHTML=g.toFixed(2)+' <span class="unit">m/s²</span>';if(done)$('explain').textContent='Impact! The apple gained speed while losing gravitational potential energy. In this idealized model, that energy becomes kinetic energy just before contact.';else if(t<.01)$('explain').textContent='The apple starts from rest. Gravity accelerates it downward, so its speed increases as its height decreases.';else $('explain').textContent='After '+t.toFixed(2)+' s, the apple has fallen '+(h-y).toFixed(2)+' m and is moving downward at '+v.toFixed(2)+' m/s.';$('equation').innerHTML='y = h − ½gt² = '+h.toFixed(1)+' − ½('+g.toFixed(2)+')t²<br>v = gt = '+g.toFixed(2)+'t<br>t<sub>impact</sub> = √(2h/g) = '+flight().toFixed(2)+' s';}
+function fitCanvas(c,context){const r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);let w=Math.max(1,Math.round(r.width*d)),hh=Math.max(1,Math.round(r.height*d));if(c.width!==w||c.height!==hh){c.width=w;c.height=hh}context.setTransform(d,0,0,d,0,0);return {w:r.width,h:r.height}}
+function project(x,y,z,W,H){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);let X=x*cy-z*sy,Z=x*sy+z*cy,Y=y*cp-Z*sp,depth=y*sp+Z*cp;const scale=Math.min(W,H)*.72/(10+Math.max(0,depth)*.06)*zoom;return {x:W*.51+X*scale,y:H*.78-Y*scale,s:scale,d:depth}}
+function line(a,b,color,width=1,dash=[]){ctx.beginPath();ctx.setLineDash(dash);ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();ctx.setLineDash([])}
+function label(text,x,y,color='#cde0ef',size=12,align='left'){ctx.fillStyle=color;ctx.font='600 '+size+'px system-ui';ctx.textAlign=align;ctx.fillText(text,x,y)}
+function appleShape(x,y,s,tilt=0){ctx.save();ctx.translate(x,y);ctx.rotate(tilt);let r=s;const grad=ctx.createRadialGradient(-r*.25,-r*.33,r*.1,0,0,r*1.12);grad.addColorStop(0,'#ff9381');grad.addColorStop(.3,'#ed443c');grad.addColorStop(.72,'#b91f2c');grad.addColorStop(1,'#681724');ctx.fillStyle=grad;ctx.beginPath();ctx.moveTo(0,-r*.72);ctx.bezierCurveTo(-r*.65,-r*1.25,-r*1.32,-r*.55,-r*1.12,r*.12);ctx.bezierCurveTo(-r*.92,r*.9,-r*.28,r*1.03,0,r*.84);ctx.bezierCurveTo(r*.35,r*1.05,r*1.03,r*.72,r*1.13,r*.04);ctx.bezierCurveTo(r*1.28,-r*.63,r*.56,-r*1.2,0,-r*.72);ctx.fill();ctx.strokeStyle='#8b1723';ctx.lineWidth=Math.max(1,s*.035);ctx.stroke();ctx.strokeStyle='#6f421e';ctx.lineWidth=Math.max(2,s*.09);ctx.beginPath();ctx.moveTo(0,-r*.72);ctx.quadraticCurveTo(r*.05,-r*1.04,r*.17,-r*1.13);ctx.stroke();ctx.fillStyle='#70b96c';ctx.beginPath();ctx.ellipse(r*.38,-r*1.04,r*.32,r*.14,-.52,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ffffff85';ctx.beginPath();ctx.ellipse(-r*.44,-r*.15,r*.12,r*.25,-.4,0,Math.PI*2);ctx.fill();ctx.restore()}
+function draw(){const {w:W,h:H}=fitCanvas(scene,ctx);ctx.clearRect(0,0,W,H);
+let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#10283d');sky.addColorStop(.58,'#203c50');sky.addColorStop(1,'#101e2c');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+// atmospheric lighting
+let glow=ctx.createRadialGradient(W*.73,H*.22,3,W*.73,H*.22,W*.6);glow.addColorStop(0,'#b6d6e71b');glow.addColorStop(1,'#b6d6e700');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+const groundY=project(0,0,0,W,H).y; // floor grid with perspective
+let extent=11;for(let i=-10;i<=10;i++){line(project(i,0,-10,W,H),project(i,0,10,W,H),i===0?'#5a8497aa':'#9bb7c018',i===0?1.4:1);line(project(-10,0,i,W,H),project(10,0,i,W,H),i===0?'#5a8497aa':'#9bb7c018',i===0?1.4:1)}
+let corners=[project(-10,0,-10,W,H),project(10,0,-10,W,H),project(10,0,10,W,H),project(-10,0,10,W,H)];ctx.beginPath();ctx.moveTo(corners[0].x,corners[0].y);corners.slice(1).forEach(p=>ctx.lineTo(p.x,p.y));ctx.closePath();ctx.fillStyle='#4d748a18';ctx.fill();
+let curY=yAt(t);let ball=project(0,curY,0,W,H),floor=project(0,0,0,W,H),scale=Math.min(W,H)*.72/(10+ball.d*.06)*zoom,rad=clamp(scale*.18,12,36);
+// height guide and ticks
+let top=project(-1.25,h,0,W,H),base=project(-1.25,0,0,W,H);line(top,base,'#b9d2e54e',1,[4,5]);for(let m=0;m<=Math.floor(h);m+=Math.max(1,Math.ceil(h/8))){let p=project(-1.25,m,0,W,H);line({x:p.x-5,y:p.y},{x:p.x+5,y:p.y},'#d4e7f55b',1);label(m+' m',p.x-10,p.y+4,'#c6dbea99',10,'right')}
+label('GROUND / y = 0',W*.5,Math.min(H-18,groundY+28),'#d6e8f0',11,'center');
+// shadow on ground
+let shadow=project(0,.015,0,W,H);ctx.save();ctx.translate(shadow.x,shadow.y);ctx.scale(1,.24);let sr=rad*(.9+curY/h*.25);let sg=ctx.createRadialGradient(0,0,1,0,0,sr);sg.addColorStop(0,'#0009');sg.addColorStop(1,'#0000');ctx.fillStyle=sg;ctx.beginPath();ctx.arc(0,0,sr,0,Math.PI*2);ctx.fill();ctx.restore();
+// vertical dotted path and gravitational vector
+let pointTop=project(0,curY,0,W,H),vecLen=clamp(30+g*2.4,34,90);line({x:pointTop.x+rad*.95,y:pointTop.y+rad*.8},{x:pointTop.x+rad*.95,y:pointTop.y+rad*.8+vecLen},'#62c8ffb9',2,[4,4]);ctx.beginPath();ctx.moveTo(pointTop.x+rad*.95-5,pointTop.y+rad*.8+vecLen-8);ctx.lineTo(pointTop.x+rad*.95,pointTop.y+rad*.8+vecLen);ctx.lineTo(pointTop.x+rad*.95+5,pointTop.y+rad*.8+vecLen-8);ctx.strokeStyle='#62c8ff';ctx.lineWidth=2;ctx.stroke();label('g = '+g.toFixed(2)+' m/s²',pointTop.x+rad+18,pointTop.y+rad+vecLen+3,'#8cddff',11);
+appleShape(ball.x,ball.y-rad*.12,rad,t*.16);
+label(done?'IMPACT':running?'FALLING':'APPLE',ball.x,ball.y-rad*1.65,done?'#ffc36a':'#f0f7fb',11,'center');
+if(running||done){const endTime=flight();trail=[];for(let q=0;q<=t;q+=Math.max(endTime/90,.01)){const py=project(0,yAt(q),0,W,H);trail.push(py)}if(trail.length>1){ctx.beginPath();ctx.moveTo(trail[0].x,trail[0].y);trail.forEach(p=>ctx.lineTo(p.x,p.y));ctx.strokeStyle='#ffcf8a55';ctx.lineWidth=1.5;ctx.setLineDash([3,5]);ctx.stroke();ctx.setLineDash([])}}
+if(done){ctx.fillStyle='#ffc36a';ctx.font='800 14px system-ui';ctx.textAlign='center';ctx.fillText('IMPACT  •  '+maxV().toFixed(2)+' m/s',W*.5,H*.14)}
+drawChart();}
+function drawChart(){const {w:W,h:H}=fitCanvas(chart,cx);cx.clearRect(0,0,W,H);const left=35,right=W-7,top=7,bottom=H-19;cx.strokeStyle='#30465a';cx.lineWidth=1;for(let k=0;k<=2;k++){let yy=top+(bottom-top)*k/2;cx.beginPath();cx.moveTo(left,yy);cx.lineTo(right,yy);cx.stroke()}cx.fillStyle='#97adbf';cx.font='10px system-ui';cx.textAlign='right';cx.fillText(h.toFixed(0)+'m',left-5,top+4);cx.fillText('0m',left-5,bottom+3);cx.textAlign='left';cx.fillText('0s',left,bottom+14);cx.textAlign='right';cx.fillText(flight().toFixed(1)+'s',right,bottom+14);cx.beginPath();for(let px=0;px<=right-left;px++){let ts=flight()*px/(right-left),yy=top+(bottom-top)*(1-yAt(ts)/h);if(px===0)cx.moveTo(left+px,yy);else cx.lineTo(left+px,yy)}cx.strokeStyle='#6ccfff';cx.lineWidth=2;cx.stroke();let pos=clamp(t/flight(),0,1),px=left+(right-left)*pos,py=top+(bottom-top)*(1-yAt(t)/h);cx.beginPath();cx.arc(px,py,4,0,Math.PI*2);cx.fillStyle='#ffc36a';cx.fill();}
+function frame(ts){if(running){if(last){t+=(ts-last)/1000*rate;let end=flight();if(t>=end){t=end;running=false;done=true;$('status').textContent='IMPACT';$('play').textContent='↻ Drop again'}}last=ts;updateMetrics();draw()}else{last=0}requestAnimationFrame(frame)}
+// orbit controls
+scene.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,id:e.pointerId};scene.setPointerCapture(e.pointerId)});
+scene.addEventListener('pointermove',e=>{if(!drag)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;yaw+=dx*.008;pitch=clamp(pitch+dy*.006,-.15,.75);draw()});
+scene.addEventListener('pointerup',()=>drag=null);scene.addEventListener('pointercancel',()=>drag=null);
+scene.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.7,1.8);draw()},{passive:false});
+window.addEventListener('resize',draw);syncInputs();reset();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
